@@ -94,7 +94,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <div class="stage">
  <div class="scroller" id="scroller">
   <div class="mapbox" id="mapbox">
-   <canvas id="map" width="640" height="384" aria-label="Pixel office map with the team's characters"></canvas>
+   <canvas id="map" width="768" height="384" aria-label="Pixel office map with the team's characters"></canvas>
    <div class="ov" id="ov"></div>
   </div>
  </div>
@@ -125,7 +125,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TS=16,MW=40,MH=24,W=MW*TS,H=MH*TS;
+const TS=16,MW=48,MH=24,W=MW*TS,H=MH*TS;
 const cv=$('map'),ctx=cv.getContext('2d');
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -136,6 +136,9 @@ const fill=(x0,y0,x1,y1,v,a=T)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a
 fill(1,2,11,11,1);fill(1,12,11,12,5);fill(1,13,11,22,2);
 fill(12,2,12,22,5);fill(12,6,12,7,3);fill(12,17,12,18,3);
 fill(13,2,15,22,3);fill(16,2,38,22,4);
+// right wing: glass wall x=39 with doors, Boss office (top) and game room (bottom)
+fill(39,2,39,22,5);fill(39,6,39,7,3);fill(39,17,39,18,3);
+fill(40,2,46,11,6);fill(40,12,46,12,5);fill(43,12,43,12,3);fill(40,13,46,22,7);
 for(let i=0;i<T.length;i++)B[i]=T[i]===0||T[i]===5?1:0;
 const F=[];
 const put=(k,x,y,w=1,h=1,block=1,o={})=>{F.push({k,x,y,w,h,...o});if(block)fill(x,y,x+w-1,y+h-1,1,B)};
@@ -150,6 +153,10 @@ put('cooler',13,2);put('plant',15,22);put('plant',13,22);
 // main floor
 put('shelf',20,2,3,1);put('shelf',28,2,3,1);put('plant',16,2);put('plant',38,2);put('plant',16,22);put('plant',38,22);
 put('printer',38,8);put('board',24,21,4,1);put('plant',33,21);
+// Boss office
+put('shelf',41,2,3,1);put('trophy',45,2);put('plant',46,2);put('bossdesk',42,5,3,1);put('plant',40,11);put('plant',46,11);put('bsofa',45,8,1,3);
+// game room
+put('pool',41,16,4,2);put('snack',46,13);put('soda',45,13);put('cues',40,13);put('plant',40,22);put('plant',46,22);put('bench',42,21,3,1,0);
 const DX=[18,21,24,27,30,33,36],ROWS=[4,10,16];
 const desks=[];
 ROWS.forEach((y,ri)=>DX.forEach((x,ci)=>{put('desk',x,y,2,1);desks.push({x,y,ri,ci,lamp:(ri+ci)%3===0,laptop:(ri*7+ci)%4===1,bag:(ri+ci*2)%5===2})}));
@@ -157,7 +164,10 @@ const DESK={alex:[0,0],maya:[0,1],sam:[0,2],elena:[0,3],marcus:[0,4],joga:[1,0],
 const deskOf=id=>{const d=DESK[id];return d?desks[d[0]*7+d[1]]:desks[14+(hash(id)%7)]};
 // spots: tile x,y + pixel offset + facing + sit
 const S=(x,y,dir,sit,zone,ox=0,oy=0)=>({x,y,dir,sit,zone,ox,oy,key:x+','+y});
-const LOUNGE=[S(5,7,'right',1,'lounge'),S(7,7,'left',1,'lounge'),S(6,6,'down',1,'lounge'),S(6,8,'up',1,'lounge'),
+const GAME=[S(40,16,'right',0,'pool'),S(45,17,'left',0,'pool'),S(46,14,'up',0,'game'),S(42,15,'down',0,'pool'),S(43,18,'up',0,'pool'),S(43,21,'up',1,'game',0,-4),S(45,14,'up',0,'game')];
+// extra places idle people stroll to (cooler, printer, aisles, hallway)
+const WANDER=[S(14,3,'left',0,'walk'),S(37,8,'right',0,'walk'),S(20,7,'down',0,'walk'),S(30,13,'left',0,'walk'),S(25,19,'up',0,'walk'),S(14,16,'down',0,'walk'),S(33,7,'up',0,'walk'),S(17,13,'right',0,'walk')];
+const LOUNGE=[S(5,7,'right',1,'lounge'),GAME[0],S(7,7,'left',1,'lounge'),GAME[1],GAME[2],S(6,6,'down',1,'lounge'),GAME[3],S(6,8,'up',1,'lounge'),GAME[4],GAME[5],GAME[6],
  S(1,4,'right',1,'lounge'),S(1,5,'right',1,'lounge'),S(1,6,'right',1,'lounge'),
  S(3,3,'up',0,'lounge'),S(9,4,'down',0,'lounge'),S(9,9,'left',0,'lounge'),S(3,9,'down',0,'lounge'),S(10,6,'left',0,'lounge'),
  S(14,9,'down',0,'hall'),S(14,13,'down',0,'hall'),S(4,3,'up',0,'lounge')];
@@ -197,8 +207,10 @@ function floorTile(v,x,y){
  else if(v===3){px('#a98a63',X,Y,TS,TS);for(let k=0;k<3;k++){px('#8f714d',X+k*5+4,Y,1,TS);const s=(y*7+k*5)%16;px('#8f714d',X+k*5,Y+s,4,1)}px('#b89870',X,Y,1,TS)}
  else if(v===4){px('#c9ccd3',X,Y,TS,TS);const c=(x+y)%2?'#bcc0c9':'#b4b9c3';px(c,X+7,Y+4,2,8);px(c,X+5,Y+6,6,4);px(c,X+6,Y+5,4,6);px('#d5d8de',X,Y,1,1);px('#d5d8de',X+15,Y+15,1,1)}
  else if(v===0){px('#2b2f3a',X,Y,TS,TS);if(y===1&&x>0&&x<MW-1){px('#59607a',X,Y,TS,TS);px('#4a5068',X,Y+13,TS,3);px('#6a7290',X,Y,TS,1);
-   if((x>=2&&x<=10&&x%4===2)||(x>=17&&x<=37&&x%5===2)){px('#2e3446',X+2,Y+2,12,9);px('#9fd3ff',X+3,Y+3,10,7);px('#c8e7ff',X+3,Y+3,10,2);px('#2e3446',X+8,Y+3,1,7)}}}
- else if(v===5){const vert=x===12;floorTile(3,x,y);g.fillStyle='rgba(185,222,255,.5)';
+   if((x>=2&&x<=10&&x%4===2)||(x>=17&&x<=37&&x%5===2)||(x>=41&&x<=46&&x%3===0)){px('#2e3446',X+2,Y+2,12,9);px('#9fd3ff',X+3,Y+3,10,7);px('#c8e7ff',X+3,Y+3,10,2);px('#2e3446',X+8,Y+3,1,7)}}}
+ else if(v===6){px('#5b2f3a',X,Y,TS,TS);px('#673745',X+1,Y+1,TS-2,TS-2);if((x+y)%2)px('#7a4655',X+7,Y+7,2,2)}
+ else if(v===7){px('#2f6f6a',X,Y,TS,TS);px('#357a74',X,Y,8,8);px('#357a74',X+8,Y+8,8,8)}
+ else if(v===5){const vert=x===12||x===39;floorTile(3,x,y);g.fillStyle='rgba(185,222,255,.5)';
    if(vert){g.fillRect(X+6,Y,4,TS);px('#8fa6bd',X+6,Y,1,TS);px('#8fa6bd',X+9,Y,1,TS);px('#ffffff',X+7,Y+(y%3)*4,1,4)}
    else{floorTile(1,x,y);g.fillStyle='rgba(185,222,255,.55)';g.fillRect(X,Y+6,TS,4);px('#8fa6bd',X,Y+6,TS,1);px('#8fa6bd',X,Y+9,TS,1);px('#ffffff',X+(x%3)*5,Y+7,4,1)}}
 }
@@ -219,6 +231,21 @@ function drawFurniture(f){
  case'cooler':shadow(X,Y,TS,TS);px('#dfe6ee',X+3,Y,10,15);px('#8fd0ff',X+4,Y-8,8,9);px('#bfe6ff',X+5,Y-7,3,7);px('#9aa3b0',X+5,Y+5,6,1);break;
  case'printer':shadow(X,Y,TS,TS);px('#d7dbe2',X+1,Y+2,14,11);px('#aab1bd',X+1,Y+9,14,4);px('#f4f4f4',X+4,Y,8,3);px('#3ddc84',X+12,Y+4,1,1);break;
  case'board':px('#cfd5de',X,Y+1,w,12);px('#ffffff',X+2,Y+2,w-4,9);px('#3c6fb3',X+6,Y+4,20,1);px('#c8371e',X+6,Y+7,14,1);px('#4f9a4f',X+30,Y+4,16,1);px('#3c6fb3',X+30,Y+7,10,1);break;
+ case'bossdesk':shadow(X,Y,w,TS);px('#3b2416',X,Y+2,w,14);px('#5a3620',X+1,Y+1,w-2,11);px('#6f4428',X+2,Y+2,w-4,2);
+  px('#1f2330',X+18,Y-8,14,10);px('#2f3a4f',X+19,Y-7,12,7);px('#1f2330',X+24,Y+2,2,2);px('#e0b24a',X+5,Y+5,10,3);px('#3b2416',X+6,Y+6,8,1);
+  px('#f4f4f4',X+36,Y+4,4,4);px('#6b3e1f',X+36,Y+4,4,1);
+  px('#1b1b1b',X+18,Y+TS+1,14,10);px('#2b2b2b',X+19,Y+TS+2,12,6);px('#111',X+24,Y+TS+11,2,3);break;
+ case'bsofa':shadow(X,Y,TS,f.h*TS);px('#2b2b2b',X+1,Y,14,f.h*TS-2);px('#3d3d3d',X+4,Y+1,10,f.h*TS-4);for(let i=1;i<f.h;i++)px('#2b2b2b',X+4,Y+i*TS,10,1);break;
+ case'trophy':shadow(X,Y,TS,TS);px('#5a3620',X+1,Y-6,14,21);px('#3b2416',X+2,Y-5,12,9);px('#f5c542',X+5,Y-4,6,4);px('#d9a521',X+7,Y,2,3);px('#3b2416',X+2,Y+5,12,8);px('#c9ced6',X+4,Y+7,3,4);px('#c97f3b',X+9,Y+7,3,4);break;
+ case'pool':{const h=f.h*TS;shadow(X,Y,w,h);px('#5a3620',X,Y,w,h);px('#2e8b57',X+3,Y+3,w-6,h-6);px('#34a065',X+4,Y+4,w-8,2);
+  for(const[cx,cy]of[[2,2],[w/2-1,1],[w-5,2],[2,h-5],[w/2-1,h-4],[w-5,h-5]])px('#111',X+cx,Y+cy,3,3);
+  [['#e0b24a',40,10],['#c8371e',43,13],['#3c6fb3',40,16],['#8a5bb0',46,13],['#111',43,19],['#f08a24',47,17]].forEach(([c,bx,by])=>px(c,X+bx,Y+by,3,3));break}
+ case'snack':shadow(X,Y,TS,TS);px('#c8371e',X+1,Y-10,14,25);px('#9e2a17',X+1,Y+11,14,4);px('#2a3040',X+3,Y-8,8,15);
+  for(let r=0;r<4;r++)for(let c=0;c<2;c++)px(['#e0b24a','#4f9a4f','#3c6fb3','#f08a24','#8a5bb0','#f4f4f4'][(r*2+c)%6],X+4+c*4,Y-7+r*4,3,2);
+  px('#d7dbe2',X+12,Y-6,2,4);px('#3ddc84',X+12,Y-1,2,1);px('#111',X+4,Y+8,7,2);break;
+ case'soda':shadow(X,Y,TS,TS);px('#3c6fb3',X+1,Y-10,14,25);px('#2d568c',X+1,Y+11,14,4);px('#e8ecf1',X+3,Y-7,10,6);px('#c8371e',X+4,Y-6,8,4);px('#d7dbe2',X+11,Y+1,2,5);px('#111',X+4,Y+8,7,2);break;
+ case'cues':px('#5a3620',X+2,Y-8,12,3);for(let i=0;i<4;i++){px('#c8a27a',X+3+i*3,Y-6,1,19);px('#2b2f3a',X+3+i*3,Y+10,1,3)}break;
+ case'bench':shadow(X,Y,w,TS);px('#6d4329',X,Y+6,w,6);px('#8b5a3c',X,Y+5,w,2);px('#3a3f4b',X+2,Y+12,2,4);px('#3a3f4b',X+w-4,Y+12,2,4);break;
  case'desk':{
   const d=desks.find(q=>q.x===f.x&&q.y===f.y);
   chair(X+8,Y+TS);
@@ -235,7 +262,7 @@ function drawSeatsDecor(){
  // armchairs + sofa + meeting chairs (drawn under characters)
  const arm=(s,c)=>{const X=s.x*TS,Y=s.y*TS;px('rgba(0,0,0,.18)',X+2,Y+13,13,3);px(c,X+2,Y+3,12,11);px('#00000033',X+2,Y+12,12,2);
   const bk='#00000040';if(s.dir==='right')px(bk,X+1,Y+2,4,12);if(s.dir==='left')px(bk,X+11,Y+2,4,12);if(s.dir==='down')px(bk,X+1,Y+1,14,4);if(s.dir==='up')px(bk,X+1,Y+11,14,4)};
- LOUNGE.slice(0,4).forEach((s,i)=>arm(s,['#d98c5f','#6b8f71','#d98c5f','#6b8f71'][i]));
+ LOUNGE.filter(s=>s.zone==='lounge'&&s.sit).slice(0,4).forEach((s,i)=>arm(s,['#d98c5f','#6b8f71','#d98c5f','#6b8f71'][i]));
  px('#4d6b53',TS+0,4*TS+1,7,3*TS-2);px('#6b8f71',TS+3,4*TS+2,12,3*TS-4);for(let i=1;i<3;i++)px('#4d6b53',TS+3,(4+i)*TS,12,1);
  MEET.forEach(s=>{const X=s.x*TS,Y=s.y*TS;chair(X,Y-2,'#4a5163')});
 }
@@ -349,7 +376,7 @@ function sync(){
 
 /* ---------- overlay: pills, labels ---------- */
 const ov=$('ov');
-const LBL=[['QA floor · Codex team',27,7.5],['Lounge',6,4.3],['Meeting room',6,14.4],['Hallway',14,4.5]];
+const LBL=[['QA floor · Codex team',27,7.5],['Lounge',6,4.3],['Meeting room',6,14.4],['Hallway',14,4.5],['Boss office',43.5,3.7],['Game room',43.5,14.3]];
 ov.innerHTML=LBL.map(([t,x,y])=>`<div class="lbl" style="left:${x/MW*100}%;top:${y/MH*100}%">${esc(t)}</div>`).join('');
 const HEAD='<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10V8a5 5 0 0 1 10 0v2"/><rect x="2" y="9" width="3" height="5" rx="1" fill="currentColor"/><rect x="11" y="9" width="3" height="5" rx="1" fill="currentColor"/></svg>';
 const CLIP='<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="#7cc4ff" stroke-width="1.6"><rect x="3" y="3" width="10" height="12" rx="1.5"/><rect x="6" y="1.5" width="4" height="3" rx="1" fill="#7cc4ff"/><path d="M5.5 8h5M5.5 11h3.5"/></svg>';
@@ -406,6 +433,20 @@ function frame(t){
    a.phase+=dt*8;
   }
  }
+ // idle people don't sit still: every few seconds they stroll somewhere else (pool, snacks, cooler, lounge, aisles)
+ if(!RM)for(const a of agents){
+  if(a.state!=='idle'||a.dim||a.path.length)continue;
+  a.wait=(a.wait??(3+Math.random()*6))-dt;
+  if(a.wait>0)continue;
+  a.wait=(a.spot&&a.spot.zone==='pool'?10:5)+Math.random()*9;
+  const pool=[...LOUNGE,...WANDER].filter(s=>!claims[s.key]&&s!==a.spot);
+  if(pool.length)goTo(a,claim(a,[pool[Math.random()*pool.length|0]]));
+ }
+ // pool: cue sticks for players at the table, cue ball rolling while someone plays
+ const players=agents.filter(a=>a.spot&&a.spot.zone==='pool'&&!a.path.length);
+ for(const a of players){const k=RM?0:Math.sin(t/260+a.seed)*2,ux=a.dir==='right'?1:a.dir==='left'?-1:0,uy=a.dir==='down'?1:a.dir==='up'?-1:0;
+  ctx.fillStyle='#c8a27a';for(let i=0;i<12;i++)ctx.fillRect(Math.round(a.x+ux*(4+i+k)),Math.round(a.y-8+uy*(2+i+k)),1,1)}
+ {const X=41*TS,Y=16*TS,u=players.length&&!RM?(t/2200)%1:0,bx=X+12+Math.abs(Math.sin(u*Math.PI))*22,by=Y+10+Math.sin(u*Math.PI*2)*5;ctx.fillStyle='#f4f4f4';ctx.fillRect(Math.round(bx),Math.round(by),3,3)}
  // particles from typing agents
  spawn+=dt;
  if(spawn>.16&&!RM){spawn=0;for(const a of agents)if(a.state==='working'&&a.seated&&a.spot.zone==='desk'&&Math.random()<.6){
