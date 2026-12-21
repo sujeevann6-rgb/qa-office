@@ -353,11 +353,13 @@ const LBL=[['QA floor · Codex team',27,7.5],['Lounge',6,4.3],['Meeting room',6,
 ov.innerHTML=LBL.map(([t,x,y])=>`<div class="lbl" style="left:${x/MW*100}%;top:${y/MH*100}%">${esc(t)}</div>`).join('');
 const HEAD='<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10V8a5 5 0 0 1 10 0v2"/><rect x="2" y="9" width="3" height="5" rx="1" fill="currentColor"/><rect x="11" y="9" width="3" height="5" rx="1" fill="currentColor"/></svg>';
 const CLIP='<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="#7cc4ff" stroke-width="1.6"><rect x="3" y="3" width="10" height="12" rx="1.5"/><rect x="6" y="1.5" width="4" height="3" rx="1" fill="#7cc4ff"/><path d="M5.5 8h5M5.5 11h3.5"/></svg>';
+const CUP='<svg class="ic" viewBox="0 0 16 16" aria-label="Award"><path d="M4 2h8v4a4 4 0 0 1-8 0z" fill="#f5c542"/><path d="M4 3H2v1.5A2.5 2.5 0 0 0 4.5 7M12 3h2v1.5A2.5 2.5 0 0 1 11.5 7" fill="none" stroke="#f5c542" stroke-width="1.3"/><rect x="7" y="9.5" width="2" height="2.5" fill="#d9a521"/><rect x="4.5" y="12" width="7" height="2" rx=".5" fill="#d9a521"/></svg>';
 function pillHtml(a){
  const s=a.state,ic=s==='working'?HEAD:s==='collab'?CLIP:`<span class="dt ${s==='offline'?'grey':s==='not-connected'?'ring':''}"></span>`;
  const bd=s==='blocked'?'<span class="bd pulse">!</span>':a.p.badge?`<span class="bd" title="Waiting on you">${a.p.badge}</span>`:'';
  const bub=s==='collab'?'<div class="bub"><span>.</span><span>.</span><span>.</span></div>':'';
- return`${bub}<div class="pill">${ic}<span>${esc(a.p.name)}</span>${bd}</div>`;
+ const aw=a.p.award?(a.p.award.title==='Employee of the Month'?CUP:'<svg class="ic" viewBox="0 0 16 16" aria-label="Runner-up"><circle cx="8" cy="9" r="5" fill="#c9ced6"/><path d="M5 1l3 4 3-4" stroke="#7cc4ff" stroke-width="2" fill="none"/></svg>'):'';
+ return`${bub}<div class="pill">${ic}<span>${esc(a.p.name)}</span>${aw}${bd}</div>`;
 }
 function buildPills(){
  for(const a of agents){
@@ -391,6 +393,7 @@ function frame(t){
    else if(st==='idle'||st==='collab'){ctx.fillStyle='#34405a';ctx.fillRect(X,Y,10,7)}
   }
  }
+ for(const a of agents)if(a.p&&a.p.award&&a.p.award.title==='Employee of the Month'){const d=deskOf(a.id),X=d.x*TS+1,Y=d.y*TS+1;ctx.fillStyle='#f5c542';ctx.fillRect(X,Y,5,4);ctx.fillRect(X-1,Y,1,2);ctx.fillRect(X+5,Y,1,2);ctx.fillStyle='#d9a521';ctx.fillRect(X+2,Y+4,1,2);ctx.fillRect(X+1,Y+6,3,1);if(!RM&&Math.floor(t/500)%3===0){ctx.fillStyle='#fff';ctx.fillRect(X+1,Y+1,1,1)}}
  if(agents.some(a=>a.state==='collab'&&a.seated)){ctx.fillStyle=RM?'#5aa9e6':`rgba(90,169,230,${.8+Math.sin(t/300)*.15})`;ctx.fillRect(6*TS-6,13*TS-4,TS*2-4,11);ctx.fillStyle='#fff';ctx.fillRect(6*TS-2,13*TS-1,10,1);ctx.fillRect(6*TS-2,13*TS+2,16,1)}
  if(!RM){const sx=2*TS+7,sy=2*TS-8;ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<3;i++){const k=(t/600+i/3)%1;ctx.fillRect(sx+Math.sin(k*6+i)*2,sy-k*8,1,2)}}
  // move
@@ -430,6 +433,7 @@ function renderHud(){
 <dt>Task</dt><dd>${esc(p.task||'Nothing assigned')}${a.state==='collab'?' · with '+esc(nameOf(p.with)):''}</dd>
 <dt>Elapsed</dt><dd class="tm" id="hel">${p.since?fmtDur(Date.now()/1000-p.since):'—'}</dd>
 <dt>Last done</dt><dd>${p.last?esc(p.last.task):'—'}</dd>
+${p.award?`<dt>Award</dt><dd>${esc(p.award.title)} · ${esc(p.award.month)}<br><span class="role">${esc(p.award.why)}</span></dd>`:''}
 <dt>Runs on</dt><dd>${esc(p.engine)}</dd></dl>
 <div class="log" aria-label="Log output">${esc(lines.join('\n')||'No log lines yet.')}</div>`;
  $('hx').onclick=()=>{$('hud').hidden=true;hudId=null};
