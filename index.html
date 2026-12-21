@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual QA office</title>
+<meta name="claude:search" content="A virtual office floor for a small QA team of AI agents and assistants. Each desk shows an illustrated avatar, name, role, live status and the task on screen; tap a desk for that person's history and test totals. Below, a searchable, filterable work log of every finished task. Like a team status board or ops floor dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#14110f,#ece8e2);--panel:light-dark(#ffffff,#221f1c);--mut:light-dark(#5f5a54,#a7a097);--line:light-dark(#cfcac2,#3a3631);--brick:light-dark(#c8371e,#ec5a3e);--wall:light-dark(#14110f,#0c0b0a);--floor:light-dark(#d9d5ce,#1e1c19);--screen:light-dark(#f4f2ee,#2b2824);--wood:light-dark(#b9a48a,#5a4b3b);--wood2:light-dark(#9c876d,#463a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.1;margin:0 0 14px}
+h3{margin:0;font-size:17px}
+p{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+.health{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;background:var(--panel);font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+.on .dot{background:var(--ink)}.off .dot{background:var(--brick)}
+.figs{display:flex;gap:28px;flex-wrap:wrap}
+.fig b{display:block;font-size:38px;line-height:1;font-weight:700}
+.fig span{font-size:14px;color:var(--mut)}
+.fig.hot b{color:var(--brick)}
+.floor{background:var(--floor);border-block:6px solid var(--wall);background-image:repeating-linear-gradient(0deg,transparent 0 59px,var(--line) 59px 60px),repeating-linear-gradient(90deg,transparent 0 59px,var(--line) 59px 60px)}
+.rooms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:18px}
+.room{border:3px solid var(--wall);border-top-width:8px;background:color-mix(in srgb,var(--bg) 70%,transparent);padding:12px;border-radius:4px}
+.room>h3{font-size:14px;color:var(--mut);font-weight:500;margin:0 0 10px}
+.room.qa{grid-row:span 2}
+.desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.desk{all:unset;cursor:pointer;display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:transform .15s}
+.desk:hover{transform:translateY(-2px)}
+.desk:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.desk[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.desk svg{display:block;width:100%;height:auto}
+.plate{padding:10px 12px 12px;display:grid;gap:4px}
+.nm{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nm b{font-size:18px}
+.role{font-size:14px;color:var(--mut);line-height:1.3}
+.now{font-size:14px;line-height:1.35;margin-top:4px}
+.now i{font-style:normal;color:var(--mut)}
+.pill{font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--ink);white-space:nowrap}
+.pill.working{background:var(--brick);border-color:var(--brick);color:#fff}
+.pill.offline{border-style:dotted;color:var(--mut);border-color:var(--mut)}
+.pill.not-connected{border-style:dashed;color:var(--mut);border-color:var(--mut)}
+.blink{animation:bl 1.2s steps(2) infinite}
+@keyframes bl{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}.desk{transition:none}}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+.who{display:flex;gap:16px;align-items:center}
+.who svg{width:92px;height:92px;flex:none;background:var(--bg);border-radius:50%}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin-top:14px;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+.bars{display:grid;gap:6px;margin-top:14px}
+.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px}
+.bar div{height:12px;background:var(--bg);border-radius:2px;overflow:hidden}
+.bar s{display:block;height:100%;background:var(--ink)}
+.bar.f s{background:var(--brick)}.bar.m s{background:var(--mut)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:360px;overflow:auto}
+.hist li{border-left:3px solid var(--line);padding-left:10px;font-size:15px}
+.hist li.bad{border-color:var(--brick)}
+.hist small{color:var(--mut);font-size:13px;display:block}
+.wait{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.wait li{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--brick);padding:12px 14px;border-radius:4px;font-size:15px}
+.wait small{color:var(--mut);display:block;margin-top:4px;font-size:13px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:end}
+.ctl label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-offset:1px}
+#q{width:min(320px,100%)}
+button.clr{font:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+.tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.r{white-space:nowrap;font-weight:700}
+td.r.FAIL,td.r.NO-GO{color:var(--brick)}
+td.t{white-space:nowrap;color:var(--mut)}
+.cnt{color:var(--mut);font-size:14px;margin-left:auto}
+footer{color:var(--mut);font-size:14px}
+footer code{color:var(--ink)}
+@media(max-width:760px){.rooms{grid-template-columns:minmax(0,1fr)}.room.qa{grid-row:auto;order:-1}.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Virtual QA office</h1>
+   <div class="health" id="health"><span class="chip">Loading team status…</span></div>
+  </div>
+  <div class="figs" id="figs"></div>
+ </div>
+</header>
+
+<section class="band floor" aria-label="Office floor">
+ <div class="wrap rooms" id="rooms"></div>
+</section>
+
+<section class="band" aria-label="Selected person">
+ <div class="wrap" id="detail"></div>
+</section>
+
+<section class="band" style="padding-top:0" aria-label="Waiting on you">
+ <div class="wrap">
+  <h2>Waiting on you</h2>
+  <ul class="wait" id="wait"></ul>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0" id="log-sec">
+ <div class="wrap">
+  <h2>Work log</h2>
+  <div class="ctl">
+   <label>Search<input id="q" type="search" placeholder="Task, defect, Jira key…"></label>
+   <label>Person<select id="who"><option value="">Everyone</option></select></label>
+   <label>Project<select id="proj"><option value="">All projects</option></select></label>
+   <label>Result<select id="res"><option value="">Any result</option><option>PASS</option><option>FAIL</option><option>NO-GO</option><option>INFO</option></select></label>
+   <button class="clr" id="clr" type="button">Clear</button>
+   <span class="cnt" id="cnt"></span>
+  </div>
+  <div class="tbl"><table class="stack" id="log"><thead><tr><th>When</th><th>Who</th><th>Task</th><th>Result</th><th>Details</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<footer class="band" style="padding-top:0">
+ <div class="wrap">
+  <p>Status comes from <code>office_build.py</code>: the team roster, the work journal (<code>events.jsonl</code>) and live checks of the PC, the read-only forwarder and the Ubuntu workstation, where a running Codex agent is detected from its process. Times marked “about” were not logged to the minute. Test totals are static source review, not executed tests.</p>
+ </div>
+</footer>
+
+<script src="office-data.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL={working:'Working','idle':'Idle',offline:'Offline','not-connected':'Not connected'};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const when=(t,a)=>{if(!t)return'';const[d,h]=t.split('T'),[y,m,dd]=d.split('-');return(a?'about ':'')+MON[+m-1]+' '+(+dd)+', '+h};
+let D=window.OFFICE||{people:[],events:[],waiting:[],health:{}},sel=null;
+try{sel=localStorage.getItem('vo-sel')}catch(e){}
+
+function hair(l,front){
+ const c=l.hair,s=l.style;
+ if(!front){
+  if(s==='long')return`<path d="M-21 -2Q-23 -27 0 -26Q23 -27 21 -2L23 30L-23 30Z" fill="${c}"/>`;
+  if(s==='bun')return`<circle cx="0" cy="-27" r="9" fill="${c}"/>`;
+  return'';
+ }
+ const cap={
+  short:'M-19 -3Q-20 -25 0 -24Q20 -25 19 -3Q14 -15 0 -15Q-14 -15 -19 -3Z',
+  side:'M-19 -1Q-21 -26 2 -25Q21 -24 19 -4Q10 -17 -6 -13Q-14 -10 -19 -1Z',
+  long:'M-19 2Q-21 -25 0 -24Q21 -25 19 2Q16 -13 3 -15Q-14 -14 -19 2Z',
+  bun:'M-19 -2Q-20 -24 0 -24Q20 -24 19 -2Q12 -15 0 -15Q-12 -15 -19 -2Z',
+  spiky:'M-19 -2L-20 -18L-13 -16L-11 -27L-4 -19L1 -29L5 -19L12 -26L13 -16L20 -18L19 -2Q12 -14 0 -14Q-12 -14 -19 -2Z',
+  buzz:'M-18 -4Q-19 -22 0 -22Q19 -22 18 -4Q11 -16 0 -16Q-11 -16 -18 -4Z'}[s]||'';
+ return`<path d="${cap}" fill="${c}"${s==='buzz'?' opacity=".85"':''}/>`;
+}
+function avatar(l){
+ const g=l.glasses?`<g fill="none" stroke="#14110f" stroke-width="1.6"><circle cx="-7" cy="0" r="5"/><circle cx="7" cy="0" r="5"/><path d="M-2 0h4"/></g>`:'';
+ return`${hair(l,0)}<path d="M-36 62Q-36 30 0 27Q36 30 36 62Z" fill="${l.shirt}"/><path d="M0 27Q36 30 36 62L18 62Z" fill="#000" opacity=".14"/><rect x="-6" y="14" width="12" height="14" fill="${l.skin}"/><circle r="19" fill="${l.skin}"/><path d="M6 -18A19 19 0 0 1 6 18A24 24 0 0 0 6 -18Z" fill="#000" opacity=".1"/><circle cx="-7" cy="0" r="2" fill="#14110f"/><circle cx="7" cy="0" r="2" fill="#14110f"/><path d="M-5 9Q0 13 5 9" stroke="#14110f" stroke-width="1.8" fill="none" stroke-linecap="round"/>${g}${hair(l,1)}`;
+}
+function scene(p){
+ const st=p.status,lit=st==='working';
+ const scr=lit?'var(--brick)':st==='offline'||st==='not-connected'?'#2a2622':'var(--screen)';
+ const ln=lit?'#fff':'var(--line)';
+ const lines=st==='offline'||st==='not-connected'?`<text x="186" y="90" text-anchor="middle" font-size="12" fill="#8a837a" font-family="inherit">${st==='offline'?'zz':'no link'}</text>`
+  :[0,1,2,3].map(i=>`<rect x="160" y="${72+i*8}" width="${[44,30,38,22][i]}" height="3" fill="${ln}"${lit&&i===3?' class="blink"':''}/>`).join('');
+ const plant=['alex','elena','priya'].includes(p.id)?`<path d="M28 112q-4-18 4-26q2 12-2 26zM30 112q8-16 16-18q-6 12-14 18z" fill="#5d7a4a"/><rect x="22" y="108" width="16" height="8" rx="2" fill="var(--brick)"/>`:`<rect x="30" y="102" width="10" height="11" rx="2" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><path d="M40 105q5 0 5 4t-5 3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ return`<svg viewBox="0 0 240 150" role="img" aria-label="${esc(p.name)} at their desk, ${esc(LABEL[p.status]||p.status)}">
+<rect width="240" height="150" fill="var(--bg)"/><rect y="124" width="240" height="26" fill="var(--floor)"/>
+<rect x="62" y="44" width="56" height="56" rx="8" fill="#2b2824" opacity="${st==='offline'||st==='not-connected'?.35:1}"/>
+<g transform="translate(90 70)" opacity="${st==='offline'||st==='not-connected'?.35:1}">${avatar(p.look)}</g>
+<ellipse cx="120" cy="148" rx="104" ry="4" fill="#000" opacity=".12"/>
+<rect x="14" y="112" width="212" height="9" rx="2" fill="var(--wood)"/><rect x="20" y="121" width="200" height="25" fill="var(--wood2)"/>
+<rect x="150" y="60" width="72" height="46" rx="3" fill="var(--ink)"/><rect x="154" y="64" width="64" height="38" rx="1" fill="${scr}"/>${lines}
+<rect x="182" y="106" width="8" height="6" fill="var(--ink)"/><rect x="172" y="110" width="28" height="3" rx="1" fill="var(--ink)"/>
+${plant}</svg>`;
+}
+function desk(p){
+ const now=p.status==='working'?`<b>Now:</b> ${esc(p.task)}`:p.last?`<i>Last:</i> ${esc(p.last.task)}`:`<i>${esc(p.skills)}</i>`;
+ return`<button class="desk" type="button" data-id="${esc(p.id)}" aria-pressed="${p.id===sel}">${scene(p)}<div class="plate"><div class="nm"><b>${esc(p.name)}</b><span class="pill ${esc(p.status)}">${esc(LABEL[p.status]||p.status)}</span></div><div class="role">${esc(p.role)}</div><div class="now">${now}</div></div></button>`;
+}
+function renderTop(){
+ const h=D.health||{},c=(k,t,f)=>`<span class="chip ${h[k]?'on':'off'}"><span class="dot"></span>${esc(t)} ${h[k]?'online':f}</span>`;
+ $('health').innerHTML=`<span class="chip">Updated ${esc(when(D.generated))}</span>${c('pc','Office PC','unreachable')}${c('ubuntu','Codex workstation','offline')}${c('forwarder','Read-only link','down')}`;
+ const work=D.people.filter(p=>p.status==='working').length;
+ const t=D.people.reduce((a,p)=>(a.pass+=p.totals.pass,a.fail+=p.totals.fail,a.manual+=p.totals.manual,a),{pass:0,fail:0,manual:0});
+ const verdict=[...D.events].reverse().find(e=>e.result==='NO-GO'||e.result==='GO');
+ $('figs').innerHTML=`<div class="fig"><b>${work}/${D.people.length}</b><span>working now</span></div><div class="fig"><b>${t.pass+t.fail+t.manual}</b><span>test cases written</span></div><div class="fig hot"><b>${t.fail}</b><span>failed</span></div>${verdict?`<div class="fig hot"><b>${esc(verdict.result)}</b><span>latest release call</span></div>`:''}`;
+}
+function renderRooms(){
+ const room=(k,title,cls)=>{const ps=D.people.filter(p=>p.room===k);return ps.length?`<div class="room ${cls}"><h3>${title}</h3><div class="desks">${ps.map(desk).join('')}</div></div>`:''};
+ $('rooms').innerHTML=room('floor','QA floor · Codex agents','qa')+room('office','Manager’s office','')+room('desk','Assistants','');
+}
+function renderDetail(){
+ const p=D.people.find(x=>x.id===sel)||D.people.find(x=>x.status==='working')||D.people[0];if(!p){$('detail').innerHTML='';return}
+ const ev=D.events.filter(e=>e.who===p.id&&e.kind!=='start').reverse();
+ const t=p.totals,max=Math.max(1,t.pass,t.fail,t.manual);
+ const bar=(k,n,c)=>`<div class="bar ${c}"><span>${k}</span><div><s style="width:${n/max*100}%"></s></div><b>${n}</b></div>`;
+ $('detail').innerHTML=`<div class="detail"><div><div class="who"><svg viewBox="-40 -40 80 80" aria-hidden="true"><g transform="translate(0 -6)">${avatar(p.look)}</g></svg><div><h2 style="margin:0">${esc(p.name)}</h2><div class="role">${esc(p.role)}</div><span class="pill ${esc(p.status)}">${esc(LABEL[p.status]||p.status)}</span></div></div>
+<dl class="kv"><dt>Now</dt><dd>${p.status==='working'?esc(p.task)+(p.since?` <span class="role">since ${esc(when(p.since))}</span>`:'')+(p.live?' <span class="role">(seen running)</span>':''):'Nothing assigned'}</dd><dt>Last done</dt><dd>${p.last?esc(p.last.task)+` <span class="role">${esc(when(p.last.t,p.last.approx))}</span>`:'—'}</dd><dt>Runs on</dt><dd>${esc(p.engine)}</dd><dt>Covers</dt><dd>${esc(p.skills)}</dd><dt>Tasks done</dt><dd>${p.count}</dd></dl>
+${t.pass+t.fail+t.manual?`<div class="bars">${bar('Pass',t.pass,'')}${bar('Fail',t.fail,'f')}${bar('Manual',t.manual,'m')}</div>`:''}</div>
+<div><h3 style="margin-bottom:10px">${esc(p.name)}’s history</h3><ul class="hist">${ev.map(e=>`<li class="${e.result==='FAIL'||e.result==='NO-GO'?'bad':''}"><b>${esc(e.task)}</b>${e.result&&e.result!=='INFO'?` · ${esc(e.result)}`:''}<br>${esc(e.detail)}<small>${esc(when(e.t,e.approx))} · ${esc(e.project)}</small></li>`).join('')||'<li>No finished work yet.</li>'}</ul></div></div>`;
+}
+function renderWait(){
+ const nm=id=>(D.people.find(p=>p.id===id)||{}).name||id;
+ $('wait').innerHTML=(D.waiting||[]).map(w=>`<li>${esc(w.what)}<small>Asked by ${esc(nm(w.who))} · ${esc(w.since)}</small></li>`).join('')||'<li>Nothing waiting.</li>';
+}
+function fillSelects(){
+ const keep=[$('who').value,$('proj').value];
+ $('who').innerHTML='<option value="">Everyone</option>'+D.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+ $('proj').innerHTML='<option value="">All projects</option>'+[...new Set(D.events.map(e=>e.project))].map(x=>`<option>${esc(x)}</option>`).join('');
+ [$('who').value,$('proj').value]=keep;
+}
+let rows=[];
+function renderLog(){
+ const q=$('q').value.trim().toLowerCase(),w=$('who').value,pr=$('proj').value,r=$('res').value;
+ const nm=id=>(D.people.find(p=>p.id===id)||{}).name||id;
+ rows=D.events.filter(e=>e.kind!=='start').slice().reverse().filter(e=>(!w||e.who===w)&&(!pr||e.project===pr)&&(!r||e.result===r)&&(!q||[e.task,e.detail,e.project,nm(e.who)].join(' ').toLowerCase().includes(q)));
+ $('log').tBodies[0].innerHTML=rows.map(e=>`<tr><td class="t">${esc(when(e.t,e.approx))}</td><td>${esc(nm(e.who))}</td><td>${esc(e.task)}${e.pass!=null?`<br><span class="role">${e.pass} pass · ${e.fail} fail · ${e.manual} manual</span>`:''}</td><td class="r ${esc(e.result)}">${esc(e.result==='INFO'?'':e.result)}</td><td>${esc(e.detail)}</td></tr>`).join('')||'<tr><td colspan="5">Nothing matches.</td></tr>';
+ const tot=D.events.filter(e=>e.kind!=='start').length;
+ $('cnt').textContent=rows.length===tot?`${tot} entries`:`${rows.length} of ${tot} entries`;
+ try{localStorage.setItem('vo-filt',JSON.stringify([$('q').value,w,pr,r]))}catch(e){}
+}
+function renderAll(){D=window.OFFICE||D;renderTop();renderRooms();renderDetail();renderWait();fillSelects();renderLog()}
+
+$('rooms').addEventListener('click',e=>{const b=e.target.closest('.desk');if(!b)return;sel=b.dataset.id;try{localStorage.setItem('vo-sel',sel)}catch(x){}renderRooms();renderDetail();$('detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
+for(const id of['q','who','proj','res'])$(id).addEventListener('input',renderLog);
+$('clr').addEventListener('click',()=>{$('q').value=$('who').value=$('proj').value=$('res').value='';renderLog()});
+addEventListener('claude:export',e=>e.detail.setRows('#log',rows.map(x=>({When:when(x.t,x.approx),Who:x.who,Task:x.task,Result:x.result,Details:x.detail,Project:x.project}))));
+
+renderAll();
+try{const f=JSON.parse(localStorage.getItem('vo-filt')||'null');if(f){[$('q').value,,,$('res').value]=f;$('who').value=f[1];$('proj').value=f[2];renderLog()}}catch(e){}
+
+// When served from a folder where office_build.py --watch keeps rewriting the data, pick up changes every 30 s.
+setInterval(()=>{const s=document.createElement('script');s.src='office-data.js?'+Date.now();s.onload=()=>{s.remove();renderAll()};s.onerror=()=>s.remove();document.body.append(s)},30000);
+}
+</script>
+</body>
+</html>
