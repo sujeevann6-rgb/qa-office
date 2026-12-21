@@ -297,7 +297,7 @@ const PUBLIC=/github\.io$/.test(location.hostname);
 const POLL=PUBLIC?20000:1500;
 const demoOv={};let demoOn=false,demoTimer=null;const demoRows=[];
 const ticker=[];
-const nameOf=id=>(D.people.find(p=>p.id===id)||{}).name||id;
+const nameOf=id=>id==='all'?'the whole team':(D.people.find(p=>p.id===id)||{}).name||id;
 const eff=p=>demoOv[p.id]?{...p,...demoOv[p.id]}:p;
 
 function claim(a,list,pref){
@@ -307,6 +307,7 @@ function claim(a,list,pref){
 }
 function spotFor(a,e){
  if(['working','blocked','not-connected'].includes(e.status))return claim(a,[deskSpot(a.id)]);
+ if(e.status==='collab'&&e.with==='all')return claim(a,MEET,a.idx%MEET.length);
  if(e.status==='collab'){const pair=[a.id,e.with].sort();const base=Math.min(...pair.map(id=>Math.max(0,agents.findIndex(x=>x.id===id))))*2%MEET.length;return claim(a,MEET,base+(pair[0]===a.id?0:1))}
  return claim(a,LOUNGE,a.idx%LOUNGE.length);
 }
