@@ -489,11 +489,11 @@ cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),mx=(e.clientX
 function renderBar(){
  const h=D.health||{},ago=lastOk?Math.round((Date.now()-lastOk)/1000):null;
  const gen=D.generated?Math.round(Date.now()/1000-D.generated):null;
- const live=lastOk&&Date.now()-lastOk<POLL*3;
+ const live=gen!=null&&gen<(PUBLIC?1800:20);
  $('feed').className='chip '+(live?'on':'off');
- $('feed').innerHTML=`<i></i>${PUBLIC?'Public view':'Live'} · ${gen!=null?'data '+(gen<90?gen+' s':Math.round(gen/60)+' min')+' old':'no data'}`;
- $('hpc').className='chip '+(h.pc?'on':'off');$('hpc').innerHTML=`<i></i>Office PC ${h.pc?'online':'unreachable'}`;
- $('hub').className='chip '+(h.ubuntu?'on':'off');$('hub').innerHTML=`<i></i>Codex workstation ${h.ubuntu?'online':'offline'}`;
+ $('feed').innerHTML=`<i></i>${live?(PUBLIC?'Public view':'Live'):'NOT UPDATING'} · ${gen!=null?'data '+(gen<90?gen+' s':gen<5400?Math.round(gen/60)+' min':Math.round(gen/3600)+' h')+' old':'no data'}`;
+ $('hpc').className='chip '+(live&&h.queue?'on':'off');$('hpc').innerHTML=`<i></i>Agent queue ${!live?'unknown':h.queue?'running':'stopped'}`;
+ $('hub').className='chip '+(live&&h.codex?'on':'off');$('hub').innerHTML=`<i></i>Codex server ${!live?'unknown':h.codex?'online':'offline'}`;
 }
 setInterval(renderBar,1000);
 function renderTick(){$('tick').innerHTML=ticker.map(r=>`<li><time>${esc(r.t)}</time><span><b>${esc(r.who)}</b> ${esc(r.msg)}${r.demo?'<span class="demo">simulated</span>':''}</span></li>`).join('')||'<li><time></time><span>Waiting for activity…</span></li>'}
